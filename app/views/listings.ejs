@@ -1,13 +1,83 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Friends Page</title>
-    <link rel="stylesheet" href="/style/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Listings</title>
+
+    <link rel="stylesheet" href="/style/style.css">
+    <link rel="stylesheet" href="/style/listing.css">
 </head>
+
 <body>
-<!-- Universal Navigation Bar-->
-<%- include("navbar", { active }) %>
-<p>This is the listings page</p>
+
+    <!-- Shared navigation bar -->
+    <%- include("navbar", { active }) %>
+
+    <main class="listing-container">
+
+        <div class="listing-header">
+            <h1>All Listings</h1>
+
+            <div class="listing-filters">
+                <button class="filter-btn active"
+                        data-filter="all">
+                    All
+                </button>
+
+                <button class="filter-btn"
+                        data-filter="auction">
+                    Auctions
+                </button>
+
+                <button class="filter-btn"
+                        data-filter="regular">
+                    Non-Auctions
+                </button>
+            </div>
+        </div>
+
+        <!-- Search, brand and sorting -->
+        <div class="listing-controls">
+
+            <input
+                type="search"
+                id="listing-search"
+                placeholder="Search collectibles..."
+                aria-label="Search listings"
+            >
+
+            <select id="brand-filter"
+                    aria-label="Filter by brand">
+                <option value="all">All Brands</option>
+            </select>
+
+            <select id="sort-filter"
+                    aria-label="Sort listings">
+                <option value="name-asc">
+                    Name: A-Z
+                </option>
+                <option value="name-desc">
+                    Name: Z-A
+                </option>
+                <option value="brand">
+                    Brand
+                </option>
+            </select>
+
+        </div>
+
+        <p id="listing-count" class="listing-count"
+           aria-live="polite"></p>
+
+        <!-- Listings -->
+        <div class="listing-grid" id="listing-grid">
+            <p class="no-listings">Loading listings...</p>
+        </div>
+
+    </main>
+
+    <script src="/js/listing.js"></script>
 </body>
 </html>
