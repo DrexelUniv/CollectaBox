@@ -337,6 +337,131 @@ app.post("/itemView", authMiddleware, async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// item view
+// ---------------------------------------------------------------------------
+app.get("/itemView/:itemID", requireLogin, async (req, res) => {
+    const itemID = req.params.itemID;
+
+    try {
+        // Retrieve item information
+        const itemResult = await pool.query(
+            `SELECT
+                id,
+                name,
+                brand,
+                series,
+                quality,
+                image,
+                rarity
+             FROM items
+             WHERE id = $1`,
+            [itemID]
+        );
+
+        if (itemResult.rows.length === 0) {
+            return res.status(404).send("Item not found");
+        }
+
+        // Retrieve the most relevant auction for this item
+        const auctionResult = await pool.query(
+            `SELECT
+                a.id AS auction_id,
+                a.status,
+                a.starting_price,
+                a.current_highest_bid,
+                a.end_time
+             FROM auctions a
+             JOIN collection_items ci
+                ON a.collection_item_id = ci.id
+             WHERE ci.item_id = $1
+             ORDER BY
+                (a.status = 'open') DESC,
+                a.start_time DESC
+             LIMIT 1`,
+            [itemID]
+        );
+
+        const item = itemResult.rows[0];
+        const auctionRow = auctionResult.rows[0];
+
+        // Format auction information if an auction exists
+        const auction = auctionRow ? {
+            id: auctionRow.auction_id,
+            status: auctionRow.status,
+            starting_price: auctionRow.starting_price,
+            current_highest_bid: auctionRow.current_highest_bid,
+            end_time: auctionRow.end_time
+        } : null;
+
+        res.render("item-view", {
+            active: "itemView",
+            item: item,
+            auction: auction
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Internal server error");
+    }
+});
+
+app.post("/itemView/:itemID", requireLogin, async (req, res) => {
+    try {
+        console.log("POST itemView route reached");
+        console.log("Item ID:", req.params.itemID);
+        const itemID = Number(req.params.itemID);
+        const accountID = req.session.accountId;
+
+        // Validate item ID
+        if (!Number.isSafeInteger(itemID) || itemID <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid item ID"
+            });
+        }
+
+        // Check that item exists
+        const itemCheck = await pool.query(
+            "SELECT id FROM items WHERE id = $1",
+            [itemID]
+        );
+
+        if (itemCheck.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Item not found"
+            });
+        }
+
+        // Add item to user's collection
+        const result = await pool.query(
+            `INSERT INTO collection_items (account_id, item_id)
+             VALUES ($1, $2)
+             RETURNING id`,
+            [accountID, itemID]
+        );
+
+        console.log("Item check:", itemCheck.rows);
+        console.log("Account ID:", accountID);
+        console.log("Insert result:", result.rows);
+
+        res.status(201).json({
+            success: true,
+            message: "Item added to collection",
+            collectionItemID: result.rows[0].id
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to add item to collection"
+        });
+    }
+});
+
+
+// ---------------------------------------------------------------------------
 // auction
 // ---------------------------------------------------------------------------
 
@@ -458,6 +583,24 @@ app.get("/auctionItemView/:auctionID", requireLogin, async (req, res) => {
             rarity: row.item_rarity
         }
 
+        // check if auction has ended but hasn't been finalized yet
+        if (
+            auctionDetails.status === "open" &&
+            new Date(auctionDetails.end_time) <= new Date()
+        ) {
+            await finalizeAuction(auctionDetails.id);
+
+            // get the updated status
+            const updatedAuction = await pool.query(
+                `SELECT status
+                FROM auctions
+                WHERE id = $1`,
+                [auctionDetails.id]
+            );
+
+            auctionDetails.status = updatedAuction.rows[0].status;
+        }
+
         res.render("auction-view", {
             active: "auctionItemView",
             auctionID: auctionDetails.id,
@@ -471,6 +614,123 @@ app.get("/auctionItemView/:auctionID", requireLogin, async (req, res) => {
     }
     
 })
+
+// transfer item to/from collections after auction ends
+async function finalizeAuction(auctionID) {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // lock auction (two processes can't finalize simultaneously)
+        const result = await client.query(
+            `SELECT
+                id,
+                collection_item_id,
+                seller_id,
+                current_highest_bidder_id,
+                (end_time <= NOW()) AS has_ended,
+                status
+             FROM auctions
+             WHERE id = $1
+             FOR UPDATE`,
+            [auctionID]
+        );
+
+        if (result.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return { status: "not_found" };
+        }
+
+        const auction = result.rows[0];
+
+        // verify if auction is already closed
+        if (auction.status !== "open") {
+            await client.query("ROLLBACK");
+            return { status: "already_finalized" };
+        }
+        if (!auction.has_ended) {
+            await client.query("ROLLBACK");
+            return { status: "not_ended" };
+        }
+
+        // if no bids, close auction
+        if (auction.current_highest_bidder_id === null) {
+            await client.query (
+                `UPDATE auctions
+                 SET status = 'closed'
+                 WHERE id = $1`,
+                [auctionID]
+            );
+            await client.query("COMMIT");
+
+            return { status: "closed" };
+        }
+
+        // transfer to item to winner's collection, remove from seller's collection
+        const transfer = await client.query(
+            `UPDATE collection_items
+             SET account_id = $1
+             WHERE id = $2
+               AND account_id = $3
+             RETURNING id`,
+            [
+                auction.current_highest_bidder_id,
+                auction.collection_item_id,
+                auction.seller_id
+            ]
+        );
+
+        // validate item was in seller's collection
+        if (transfer.rowCount === 0) {
+            throw new Error("Failed to transfer item to auction winnder");
+        }
+
+        // mark auction as sold
+        await client.query(
+            `UPDATE auctions
+             SET status = 'sold'
+             WHERE id = $1`,
+            [auctionID]
+        );
+
+        await client.query("COMMIT");
+
+        return {
+            status: "sold",
+            winnerId: auction.current_highest_bidder_id
+        };
+    } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("Error finalizing auction: ", error);
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+// check if auction ended
+async function verifyAuctionEnded() {
+    try {
+        const result = await pool.query(
+             `SELECT id
+             FROM auctions
+             WHERE status = 'open'
+               AND end_time <= NOW()`
+        );
+
+        for (const auction of result.rows) {
+            const auctionResult = await finalizeAuction(auction.id);
+
+            // notify auction room
+            if (auctionResult.status === "sold" || auctionResult.status === "closed") {
+                io.to(String(auction.id)).emit("auctionEnded", auctionResult);
+            }
+        }
+    } catch (error) {
+        console.error("Error verifying if auction ended: ", error);
+    }
+}
 
 // ---------------------------------------------------------------------------
 // WebSockets (Live Auction)
@@ -491,7 +751,7 @@ io.on("connection", (socket) => {
                 [auctionID]
             );
 
-            if (results.rows.length === 0) {
+            if (result.rows.length === 0) {
                 return;
             }
 
@@ -753,6 +1013,12 @@ Object.entries(pages).forEach(([route, { view, title }]) => {
         }
     });
 });
+
+// check auction status when server starts
+verifyAuctionEnded();
+
+// check every 10 seconds
+setInterval(verifyAuctionEnded, 10000);
 
 server.listen(port, "0.0.0.0", () => {
     console.log(`Listening on port ${port}`);

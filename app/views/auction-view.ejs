@@ -9,7 +9,11 @@
     <body>
         <!-- Universal Navigation Bar-->
         <%- include("navbar", { active }) %>
-        <div id="auction-page" data-auction-id="<%= auctionID %>"></div>        
+        <div 
+            id="auction-page" 
+            data-auction-id="<%= auctionID %>"
+            data-auction-status="<%= auction.status %>"
+        ></div>        
         <main>
             <div class="breadcrumb">
                 breadcrumb placeholder
