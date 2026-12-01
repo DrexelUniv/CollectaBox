@@ -8,7 +8,7 @@ let auctionFormOverlay = document.getElementById("form-overlay");
 // clicking "Add to Collection" button adds item to user's collection
 collectionButton.addEventListener("click", async () => {
     try {
-        const response = await fetch(`/itemView/${itemID}`, {
+        const response = await fetch(`/itemView/${encodeURIComponent(itemID)}`, {
             method: "POST"
         });
 
