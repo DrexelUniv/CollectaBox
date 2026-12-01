@@ -12,7 +12,7 @@ let allItems = [];
 function makeCard(item) {
     const link = document.createElement("a");
     link.className = "card";
-    link.href = `/itemView?id=${encodeURIComponent(item.id)}`;
+    link.href = `/itemView/${encodeURIComponent(item.id)}`;
 
     const imgBox = document.createElement("div");
     imgBox.className = "card-img";
