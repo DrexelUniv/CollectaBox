@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS auctions (
                                         seller_id           integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
                                         starting_price      numeric NOT NULL CHECK (starting_price >= 0),
                                         current_highest_bid numeric NOT NULL DEFAULT 0 CHECK (current_highest_bid >= 0),
+                                        current_highest_bidder_id integer REFERENCES accounts(id),
                                         start_time          timestamptz NOT NULL DEFAULT now(),
                                         end_time            timestamptz NOT NULL,
                                         status              varchar(10) NOT NULL DEFAULT 'open'
@@ -73,6 +74,25 @@ CREATE TABLE IF NOT EXISTS bids (
 );
 CREATE INDEX IF NOT EXISTS idx_auctions_seller ON auctions(seller_id);
 
+
+CREATE TABLE IF NOT EXISTS favorites (
+    id         serial PRIMARY KEY,
+    account_id integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    item_id    integer NOT NULL REFERENCES items(id)    ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (account_id, item_id)
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_account ON favorites(account_id);
+
+
+CREATE TABLE IF NOT EXISTS wishlist_items (
+    id         serial PRIMARY KEY,
+    account_id integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    item_id    integer NOT NULL REFERENCES items(id)    ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (account_id, item_id)
+);
+CREATE INDEX IF NOT EXISTS idx_wishlist_items_account ON wishlist_items(account_id);
 
 SELECT table_name, column_name, data_type
 FROM information_schema.columns
