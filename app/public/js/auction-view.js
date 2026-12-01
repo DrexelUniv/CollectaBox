@@ -85,8 +85,7 @@ socket.on("auctionEnded", (data) => {
 
 // update displayed price
 socket.on("newBid", (data) => {
-    console.log("New bid:", data)
-    const newPrice = data.newPrice.toLocaleString("en-US", { 
+    const newPrice = Number(data.newPrice).toLocaleString("en-US", { 
         style: "currency", 
         currency: "USD" 
     });
