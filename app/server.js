@@ -75,15 +75,6 @@ app.use(cookieParser());
 startTokenCleanup();
 app.use(express.static(path.join(__dirname, "public")));
 
-const pages = {
-    trade:           { view: "trade",        title: "Trade" },
-    notifications:   { view: "notif",        title: "Notifications" },
-    listings:        { view: "listings",     title: "My Listings" },
-    settings:        { view: "settings",     title: "Settings" },
-    itemView:        { view: "item-view",    title: "Item View" },
-    auctionItemView: { view: "auction-view", title: "Auction Item View" }
-};
-
 // ---------------------------------------------------------------------------
 // signup
 // ---------------------------------------------------------------------------
@@ -1107,19 +1098,6 @@ app.post("/api/friends/cancel", authMiddleware, async (req, res) => {
 // "/" goes to the home page (logged-out users get bounced to login by requireLogin)
 app.get("/", requireLogin, (req, res) => {
     res.redirect(`/collections/${encodeURIComponent(req.session.username)}`);
-});
-
-// page routes (registered last)
-Object.entries(pages).forEach(([route, { view, title }]) => {
-    app.get("/" + route, requireLogin, (req, res) => {
-        const viewExists = fs.existsSync(path.join(__dirname, "views", view + ".ejs"));
-
-        if (viewExists) {
-            res.render(view, { active: route });
-        } else {
-            res.status(404).send(`${title} page coming soon`);
-        }
-    });
 });
 
 // check auction status when server starts
