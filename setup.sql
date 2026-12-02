@@ -93,3 +93,23 @@ CREATE TABLE IF NOT EXISTS wishlist_items (
     UNIQUE (account_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS idx_wishlist_items_account ON wishlist_items(account_id);
+
+SELECT table_name, column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;
+
+SELECT 'items' AS table_name, COUNT(*) AS total
+FROM items
+UNION ALL
+SELECT 'collection_items', COUNT(*)
+FROM collection_items
+UNION ALL
+SELECT 'auctions', COUNT(*)
+FROM auctions;
+
+SELECT id, item_id, up_for_trade
+FROM collection_items;
+
+SELECT id, collection_item_id, status, start_time, end_time
+FROM auctions;

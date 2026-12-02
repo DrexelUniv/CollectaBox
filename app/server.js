@@ -299,6 +299,59 @@ app.get("/api/session", authMiddleware, (req, res) => {
     });
 });
 
+
+ // ---------------------------------------------------------------------------
+ // listings
+ // ---------------------------------------------------------------------------
+app.get("/listings", authMiddleware, (req, res) => {
+    res.render("listings", { active: "listings" });
+});
+
+ app.get("/api/listings", authMiddleware, async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT
+                ci.id AS listing_id,
+                i.id AS item_id,
+                i.name,
+                i.brand,
+                i.series,
+                i.image,
+                i.quality,
+                i.rarity,
+                ci.up_for_trade,
+                a.id AS auction_id,
+                a.starting_price,
+                a.current_highest_bid,
+                a.status AS auction_status,
+                a.end_time,
+                CASE
+                    WHEN a.id IS NOT NULL THEN TRUE
+                    ELSE FALSE
+                END AS is_auction
+            FROM collection_items ci
+            JOIN items i
+                ON ci.item_id = i.id
+            LEFT JOIN auctions a
+                ON a.collection_item_id = ci.id
+                AND a.start_time <= NOW()
+                AND a.end_time > NOW()
+            WHERE ci.up_for_trade = TRUE
+                OR a.id IS NOT NULL
+            ORDER BY i.brand, i.name
+        `);
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error("Error fetching listings:", error);
+        res.status(500).json({
+            message: "Could not load listings"
+        });
+    }
+});
+
+
 // ---------------------------------------------------------------------------
 // items
 // ---------------------------------------------------------------------------
