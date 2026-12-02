@@ -106,7 +106,7 @@ if (auctionStatus !== "open") {
 
     if (auctionStatus === "sold") {
         message.textContent = "Auction has ended, the item was sold!";
-    } else if (auctionStatus === "closed") {
+    } else if (auctionStatus === "expired") {
         message.textContent = "Auction has ended without any bids.";
     }
 }
