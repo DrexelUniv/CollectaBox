@@ -12,7 +12,6 @@ let productImg = document.getElementById("product-img");
 let startingPrice = document.getElementById("starting-price");
 let auctionDeadline = document.getElementById("auction-deadline");
 let itemCond = document.getElementById("item-quality");
-let itemDesc = document.getElementById("item-description");
 
 // -------------------------------------------------------------------
 // item view methods
