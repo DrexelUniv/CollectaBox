@@ -70,6 +70,33 @@ function profilePicUrl(id) {
     return id ? `/images/profile_${id}.png` : null;
 }
 
+// helper function for uploading images for auction form
+function auctionImageUpload(req, res, next) {
+    upload.single("productImage")(req, res, (err) => {
+        if (!err) return next();
+
+        if (err.code === "LIMIT_FILE_SIZE") {
+            return res.status(400).json({
+                success: false,
+                message: "Product picture must be 2 MB or smaller"
+            });
+        }
+
+        if (err.message === "INVALID_TYPE") {
+            return res.status(400).json({
+                success: false,
+                message: "Product picture must be a PNG, JPG, or WebP"
+            });
+        }
+
+        console.error(err);
+        return res.status(400).json({
+            success: false,
+            message: "Could not upload product picture"
+        });
+    });
+}
+
 app.use(express.json());
 app.use(cookieParser());
 startTokenCleanup();
@@ -317,25 +344,6 @@ app.get("/items", authMiddleware, async (req, res) => {
     }
 });
 
-// add item to the logged-in user's collection
-app.post("/itemView", authMiddleware, async (req, res) => {
-    const itemID = Number.parseInt(req.body && req.body.itemID, 10);
-    if (!Number.isInteger(itemID)) {
-        return res.status(400).json({ success: false, message: "Invalid item" });
-    }
-
-    try {
-        await pool.query(
-            "INSERT INTO collection_items (account_id, item_id) VALUES ($1, $2)",
-            [req.session.accountId, itemID]
-        );
-        res.status(200).json({ success: true, message: "Added to collection" });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: "Could not add to collection" });
-    }
-});
-
 // ---------------------------------------------------------------------------
 // item view
 // ---------------------------------------------------------------------------
@@ -465,10 +473,154 @@ app.post("/itemView/:itemID", requireLogin, async (req, res) => {
 // auction
 // ---------------------------------------------------------------------------
 
+// submit auction form
+app.post("/auctionForm/:itemID", authMiddleware, auctionImageUpload, async (req, res) => {
+    let savedImagePath = null;
+
+    try {
+        const itemID = Number(req.params.itemID);
+        const accountID = req.session.accountId;
+
+        // validate item ID
+        if (!Number.isSafeInteger(itemID) || itemID <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid item ID"
+            });
+        }
+
+        // validate starting price
+        const startingPrice = Number(req.body.startingPrice);
+
+        if (req.body.startingPrice === "" || !Number.isFinite(startingPrice) || startingPrice < 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid starting price"
+            });
+        }
+
+        // validate auction deadline
+        const endTime = new Date(req.body.auctionDeadline);
+
+        if (Number.isNaN(endTime.getTime()) || endTime <= new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "Auction deadline must be in the future"
+            });
+        }
+
+        // validate description
+        const description = String(req.body.description || "").trim();
+
+        if (description.length > 2000) {
+            return res.status(400).json({
+                success: false,
+                message: "Description must be 2000 characters or fewer"
+            });
+        }
+
+        // get one of the user's available copies of this item
+        const checkItem = await pool.query(
+            `SELECT ci.id
+             FROM collection_items ci
+             WHERE ci.item_id = $1
+               AND ci.account_id = $2
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM auctions a
+                   WHERE a.collection_item_id = ci.id
+                     AND a.status = 'open'
+               )
+             ORDER BY ci.id
+             LIMIT 1`,
+            [itemID, accountID]
+        );
+
+        if (checkItem.rows.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "You do not own an available copy of this item"
+            });
+        }
+
+        // id of the specific copy, not the catalog item id
+        const collectionItemID = checkItem.rows[0].id;
+
+        // save optional uploaded image
+        if (req.file) {
+            const filename = `auction_${crypto.randomBytes(16).toString("hex")}.webp`;
+
+            await fs.promises.mkdir(IMAGE_DIR, { recursive: true });
+
+            const outputPath = path.join(IMAGE_DIR, filename);
+
+            await sharp(req.file.buffer)
+                .rotate()
+                .resize(1200, 1200, {
+                    fit: "inside",
+                    withoutEnlargement: true
+                })
+                .webp()
+                .toFile(outputPath);
+
+            savedImagePath = outputPath;
+        }
+
+        const imageURL = savedImagePath
+            ? `/images/${path.basename(savedImagePath)}`
+            : null;
+
+        // add to auctions table
+        const result = await pool.query(
+            `INSERT INTO auctions
+                (collection_item_id, seller_id, starting_price,
+                 end_time, description, image_path)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             RETURNING id`,
+            [
+                collectionItemID,
+                accountID,
+                startingPrice,
+                endTime,
+                description,
+                imageURL
+            ]
+        );
+
+        // give frontend the new auction ID
+        return res.status(201).json({
+            success: true,
+            message: "Auction created successfully",
+            auctionID: result.rows[0].id
+        });
+
+    } catch (error) {
+        // remove uploaded image if the database insert failed
+        if (savedImagePath) {
+            await fs.promises.unlink(savedImagePath).catch(() => {});
+        }
+
+        console.error("Error submitting Auction Form:", error);
+
+        if (error.code === "23505") {
+            return res.status(409).json({
+                success: false,
+                message: "This copy already has an active auction"
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Could not put item up for auction"
+        });
+    }
+});
+
+
 // place a bid (placeholder: bidder comes from the session, never from the body)
 app.post("/auctionItemView/:auctionID", authMiddleware, async (req, res) => {
     try {
-        const { bidAmount } = req.body || {};
+        const bidAmount = Number(req.body?.bidAmount);
         const auctionId = req.params.auctionID;
         const bidderId = req.session.accountId;
         
@@ -489,7 +641,9 @@ app.post("/auctionItemView/:auctionID", authMiddleware, async (req, res) => {
             return res.status(400).json({ success: false, message: "Cannot bid on your own auction listing" });
         }
 
-        if (!Number.isFinite(bidAmount) || bidAmount < 0.01 || bidAmount <= auctionInfo.rows[0].current_highest_bid) {
+        const currBid = Number(auctionInfo.rows[0].current_highest_bid)
+
+        if (!Number.isFinite(bidAmount) || bidAmount < 0.01 || bidAmount < currBid + 0.50) {
             return res.status(400).json({ success: false, message: "Invalid bid amount" });
         }
 
@@ -534,6 +688,8 @@ app.get("/auctionItemView/:auctionID", requireLogin, async (req, res) => {
                 a.starting_price,
                 a.current_highest_bid,
                 a.current_highest_bidder_id,
+                a.description,
+                a.image_path,
                 a.end_time,
                 a.status,
 
@@ -579,8 +735,9 @@ app.get("/auctionItemView/:auctionID", requireLogin, async (req, res) => {
             brand: row.item_brand,
             series: row.item_series,
             quality: row.item_quality,
-            image: row.item_image,
-            rarity: row.item_rarity
+            image: row.image_path ? row.image_path : row.item_image,
+            description: row.description,
+            rarity: row.item_rarity,
         }
 
         // check if auction has ended but hasn't been finalized yet
@@ -658,13 +815,13 @@ async function finalizeAuction(auctionID) {
         if (auction.current_highest_bidder_id === null) {
             await client.query (
                 `UPDATE auctions
-                 SET status = 'closed'
+                 SET status = 'expired'
                  WHERE id = $1`,
                 [auctionID]
             );
             await client.query("COMMIT");
 
-            return { status: "closed" };
+            return { status: "expired" };
         }
 
         // transfer to item to winner's collection, remove from seller's collection
@@ -723,7 +880,7 @@ async function verifyAuctionEnded() {
             const auctionResult = await finalizeAuction(auction.id);
 
             // notify auction room
-            if (auctionResult.status === "sold" || auctionResult.status === "closed") {
+            if (auctionResult.status === "sold" || auctionResult.status === "expired") {
                 io.to(String(auction.id)).emit("auctionEnded", auctionResult);
             }
         }
