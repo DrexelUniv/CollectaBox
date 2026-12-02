@@ -203,3 +203,100 @@ body {
     border: 3px solid var(--pink);
     box-shadow: 0 10px 30px rgba(74, 63, 107, 0.25);
 }
+
+/* Auction form overlay */
+#form-container {
+    width: 85%;
+    max-width: 900px;
+    padding: 25px;
+}
+
+/* Two-column form layout */
+#auction-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    align-items: start;
+}
+
+/* Left side: image */
+.auction-img {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.img-preview {
+    width: 100%;
+    height: 300px;
+    object-fit: contain;
+    background: white;
+    border-radius: 15px;
+    padding: 10px;
+}
+
+/* Right side: form fields */
+.auction-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auction-details label,
+.auction-img label {
+    font-weight: 500;
+}
+
+.auction-details input,
+.auction-details select,
+.auction-details textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--lavender);
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    margin-bottom: 10px;
+}
+
+.auction-details textarea {
+    resize: vertical;
+}
+
+/* Submit button spans both columns */
+#auction-button {
+    grid-column: 1 / -1;
+    width: 55%;
+    justify-self: center;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: var(--pink);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#auction-button:hover {
+    filter: brightness(0.95);
+}
+
+/* Smaller screens: stack the columns */
+@media (max-width: 650px) {
+    #form-container {
+        width: 95%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    #auction-form {
+        grid-template-columns: 1fr;
+    }
+
+    #auction-button {
+        width: 100%;
+    }
+}
