@@ -1103,6 +1103,55 @@ app.post("/api/friends/cancel", authMiddleware, async (req, res) => {
     }
 });
 
+// ---------------------------------------------------------------------------
+// trades
+// ---------------------------------------------------------------------------
+
+app.post("/trade/:tradeId/accept", authMiddleware, async (req, res) => {
+    const offeredId = Number(req.body && req.body.offeredCollectionItemId);
+    const requestedId = Number(req.body && req.body.requestedCollectionItemId);
+
+    if (!Number.isInteger(offeredId) || !Number.isInteger(requestedId)) {
+        return res.status(400).json({ message: "Missing item IDs" });
+    }
+
+    try {
+        const offered = await pool.query(
+            "SELECT id, account_id FROM collection_items WHERE id = $1",
+            [offeredId]
+        );
+        const requested = await pool.query(
+            "SELECT id, account_id FROM collection_items WHERE id = $1",
+            [requestedId]
+        );
+
+        if (offered.rows.length === 0 || requested.rows.length === 0) {
+            return res.status(404).json({ message: "Item not found" });
+        }
+
+        const friendId = offered.rows[0].account_id;
+        const myId = requested.rows[0].account_id;
+
+        await pool.query(
+            "UPDATE collection_items SET account_id = $1, up_for_trade = false WHERE id = $2",
+            [myId, offeredId]
+        );
+        await pool.query(
+            "UPDATE collection_items SET account_id = $1, up_for_trade = false WHERE id = $2",
+            [friendId, requestedId]
+        );
+
+        res.json({ ok: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Trade failed" });
+    }
+});
+
+app.post("/trade/:tradeId/decline", authMiddleware, (req, res) => {
+    res.json({ ok: true });
+});
+
 
 // "/" goes to the home page (logged-out users get bounced to login by requireLogin)
 app.get("/", requireLogin, (req, res) => {
