@@ -12,6 +12,7 @@ const { createServer } = require("http");
 const { hashPassword, validatePassword } = require("./passwordUtil");
 const {
     startSession,
+    updateSession,
     deleteSession,
     clearSessionCookie,
     authMiddleware,
@@ -1102,6 +1103,104 @@ app.post("/api/friends/cancel", authMiddleware, async (req, res) => {
         res.status(500).json({ ok: false, message: "Could not cancel request" });
     }
 });
+
+// ---------------------------------------------------------------------------
+// settings
+// ---------------------------------------------------------------------------
+
+// check that the uploaded file is an image and under 2MB
+function handlePfpUpload(req, res, next) {
+    upload.single("profile_pic")(req, res, (err) => {
+        if (!err) return next();
+        return res.status(400).json({ message: "Please upload a valid PNG, JPG, or WebP under 2 MB" });
+    });
+}
+
+// load the settings page with the user's current username and profile picture
+app.get("/settings", requireLogin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT username, email, profile_pic_id FROM accounts WHERE id = $1",
+            [req.session.accountId]
+        );
+        if (result.rows.length === 0) {
+            return res.redirect(LOGIN_PAGE);
+        }
+
+        const acct = result.rows[0];
+        res.render("settings", {
+            active: "settings",
+            account: acct,
+            pfpUrl: profilePicUrl(acct.profile_pic_id) || "/images/profile_pic_blank.png"
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Could not load settings");
+    }
+});
+
+// save a new profile picture and update the database
+app.post("/api/settings/pfp", authMiddleware, handlePfpUpload, async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ message: "Choose an image first" });
+    }
+
+    const newPicId = crypto.randomBytes(16).toString("hex");
+
+    try {
+        // resize and save image to public/images
+        await sharp(req.file.buffer)
+            .resize(256, 256, { fit: "cover" })
+            .png()
+            .toFile(profilePicPath(newPicId));
+
+        // save new image id to the user's account
+        await pool.query(
+            "UPDATE accounts SET profile_pic_id = $1 WHERE id = $2",
+            [newPicId, req.session.accountId]
+        );
+
+        res.json({
+            message: "Profile picture updated!",
+            profilePicId: newPicId,
+            url: profilePicUrl(newPicId)
+        });
+    } catch (err) {
+        console.error(err);
+        fs.unlink(profilePicPath(newPicId), () => {});
+        res.status(400).json({ message: "Could not save profile picture" });
+    }
+});
+
+// update the user's username in the database
+app.post("/api/settings/username", authMiddleware, async (req, res) => {
+    const { newUsername, confirmUsername } = req.body || {};
+    const cleanName = typeof newUsername === "string" ? newUsername.trim() : "";
+
+    if (!cleanName || cleanName.length > 25) {
+        return res.status(400).json({ message: "Username must be 1 to 25 characters" });
+    }
+    if (cleanName !== (typeof confirmUsername === "string" ? confirmUsername.trim() : "")) {
+        return res.status(400).json({ message: "Usernames must match" });
+    }
+
+    try {
+        await pool.query(
+            "UPDATE accounts SET username = $1 WHERE id = $2",
+            [cleanName, req.session.accountId]
+        );
+
+        res.json({ message: "Username updated!", username: cleanName });
+    } catch (err) {
+        console.error(err);
+        // 23505 means another account already has that username
+        if (err.code === "23505") {
+            return res.status(400).json({ message: "Username is already taken" });
+        }
+        res.status(500).json({ message: "Could not update username" });
+    }
+});
+
 
 
 // "/" goes to the home page (logged-out users get bounced to login by requireLogin)
