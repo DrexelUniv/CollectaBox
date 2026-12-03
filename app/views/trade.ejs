@@ -23,7 +23,11 @@
     <div id="tab-requests" class="t-panel active">
         <% var incoming = (typeof tradeRequests !== "undefined" && tradeRequests.length > 0) ? tradeRequests : [null, null, null]; %>
         <% for (var i = 0; i < incoming.length; i++) { var trade = incoming[i]; %>
-            <div class="trade-rows" data-trade-id="<%= trade ? trade.id : '' %>">
+            <div class="trade-rows" 
+            data-trade-id="<%= trade ? trade.id : '' %>"
+            data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
+            data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">
+                
                 <div class="trade-side">
                     <div class="trade-item-box">
                         <% if (trade && trade.offered_item_image) { %>
@@ -51,7 +55,10 @@
                 </div>
 
                 <div class="trade-actions">
-                    <button type="button" class="btn-accept" data-trade-id="<%= trade ? trade.id : '' %>">Accept</button>
+                    <button type="button" class="btn-accept" data-trade-id="<%= trade ? trade.id : '' %>"data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
+                        data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">Accept</button>
+                    
+                    
                     <button type="button" class="btn-decline" data-trade-id="<%= trade ? trade.id : '' %>">Decline</button>
                 </div>
             </div>

@@ -19,7 +19,18 @@ document.addEventListener("DOMContentLoaded", function () {
             let action = btn.classList.contains("btn-accept") ? "accept" : "decline";
 
             if (tradeId) {
-                fetch("/trade/" + tradeId + "/" + action, { method: "POST" });
+                let body = action === "accept"
+                    ? JSON.stringify({
+                        offeredCollectionItemId: btn.dataset.offeredItemId,
+                        requestedCollectionItemId: btn.dataset.requestedItemId
+                    })
+                    : null;
+
+                fetch("/trade/" + tradeId + "/" + action, {
+                    method: "POST",
+                    headers: body ? { "Content-Type": "application/json" } : {},
+                    body: body
+                });
             }
 
             row.remove();
