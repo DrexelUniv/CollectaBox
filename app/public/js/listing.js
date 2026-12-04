@@ -74,10 +74,7 @@ function displayListings() {
         const matchesType =
             currentFilter === "all" ||
             (currentFilter === "auction" &&
-                item.is_auction === true) ||
-            (currentFilter === "regular" &&
-                item.is_auction === false);
-
+            item.is_auction === true);
 
         const matchesBrand =
             selectedBrand === "all" ||
@@ -159,9 +156,17 @@ function createListingCard(item) {
 
     type.textContent = item.is_auction
         ? "Auction"
-        : "Trade";
+        : "Non-Auction";
 
-    info.append(name, brand, series, type);
+    info.append(name, brand, series);
+
+    if (item.is_auction) {
+        const type = document.createElement("span");
+        type.className = "listing-type auction";
+        type.textContent = "Auction";
+
+    info.appendChild(type);
+    }
 
 
     if (item.is_auction) {

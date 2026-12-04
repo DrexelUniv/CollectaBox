@@ -95,10 +95,6 @@
     color: #65429c;
 }
 
-.non-auction {
-    background-color: #dff1e2;
-    color: #326b3a;
-}
 
 .no-listings {
     text-align: center;
@@ -107,18 +103,57 @@
     padding: 40px;
 }
 
-@media (max-width: 768px) {
-    .listing-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
+.listing-controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
 }
 
-@media (max-width: 480px) {
-    .listing-grid {
-        grid-template-columns: 1fr;
-    }
+.listing-controls input,
+.listing-controls select {
+    padding: 10px 15px;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    background-color: white;
+    font-size: 14px;
+}
 
-    .listing-filters {
-        flex-wrap: wrap;
-    }
+#listing-search {
+    flex: 1;
+    min-width: 200px;
+}
+
+#brand-filter,
+#sort-filter {
+    min-width: 150px;
+    cursor: pointer;
+}
+
+.listing-count {
+    font-size: 14px;
+    color: #777777;
+    margin-bottom: 20px;
+}
+
+
+.listing-link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.listing-link:hover {
+    text-decoration: none;
+}
+
+.listing-link:focus-visible {
+    outline: 3px solid #65429c;
+    outline-offset: -3px;
+}
+
+.listing-info p {
+    margin: 5px 0;
+    font-size: 14px;
 }
