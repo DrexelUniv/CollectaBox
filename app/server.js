@@ -764,6 +764,59 @@ io.on("connection", (socket) => {
 });
 
 // ---------------------------------------------------------------------------
+ // listings
+ // ---------------------------------------------------------------------------
+app.get("/api/listings", authMiddleware, async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT
+                i.id AS item_id,
+                i.name,
+                i.brand,
+                i.series,
+                i.image,
+                i.quality,
+                i.rarity,
+                a.auction_id,
+                a.starting_price,
+                a.current_highest_bid,
+                a.auction_status,
+                a.end_time,
+                CASE
+                    WHEN a.auction_id IS NOT NULL THEN TRUE
+                    ELSE FALSE
+                END AS is_auction
+            FROM items i
+            LEFT JOIN LATERAL (
+                SELECT
+                    au.id AS auction_id,
+                    au.starting_price,
+                    au.current_highest_bid,
+                    au.status AS auction_status,
+                    au.end_time
+                FROM collection_items ci
+                JOIN auctions au
+                    ON au.collection_item_id = ci.id
+                WHERE ci.item_id = i.id
+                    AND au.start_time <= NOW()
+                    AND au.end_time > NOW()
+                ORDER BY au.end_time ASC, au.id ASC
+                LIMIT 1
+            ) a ON TRUE
+            ORDER BY i.brand, i.name
+        `);
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error("Error fetching listings:", error);
+
+        res.status(500).json({
+            message: "Could not load listings"
+        });
+    }
+});
+// ---------------------------------------------------------------------------
 // collections (home page)
 // ---------------------------------------------------------------------------
 
