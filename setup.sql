@@ -49,15 +49,17 @@ CREATE INDEX IF NOT EXISTS idx_collection_items_account ON collection_items(acco
 CREATE INDEX IF NOT EXISTS idx_collection_items_item    ON collection_items(item_id);
 
 CREATE TABLE IF NOT EXISTS auctions (
-                                        id                  serial PRIMARY KEY,
-                                        collection_item_id  integer NOT NULL REFERENCES collection_items(id) ON DELETE CASCADE,
-                                        seller_id           integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-                                        starting_price      numeric NOT NULL CHECK (starting_price >= 0),
-                                        current_highest_bid numeric NOT NULL DEFAULT 0 CHECK (current_highest_bid >= 0),
-                                        current_highest_bidder_id integer REFERENCES accounts(id),
-                                        start_time          timestamptz NOT NULL DEFAULT now(),
-                                        end_time            timestamptz NOT NULL,
-                                        status              varchar(10) NOT NULL DEFAULT 'open'
+                                        id                          serial PRIMARY KEY,
+                                        collection_item_id          integer NOT NULL REFERENCES collection_items(id) ON DELETE CASCADE,
+                                        seller_id                   integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                                        starting_price              numeric NOT NULL CHECK (starting_price >= 0),
+                                        current_highest_bid         numeric NOT NULL DEFAULT 0 CHECK (current_highest_bid >= 0),
+                                        current_highest_bidder_id   integer REFERENCES accounts(id),
+                                        description                 TEXT,
+                                        image_path                  TEXT,
+                                        start_time                  timestamptz NOT NULL DEFAULT now(),
+                                        end_time                    timestamptz NOT NULL,
+                                        status                      varchar(10) NOT NULL DEFAULT 'open'
                                             CHECK (status IN ('open', 'sold', 'cancelled', 'expired')),
                                         CHECK (end_time > start_time)
 );

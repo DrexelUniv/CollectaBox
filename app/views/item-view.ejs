@@ -66,8 +66,77 @@
         </main> 
         <div id="form-overlay" class="overlay">
             <div id="form-container">
-                <h1>placeholder</h1>
-                <p>overlay for auction form</p>
+
+                <form id="auction-form" enctype="multipart/form-data">
+
+                    <!-- Left side: product image -->
+                    <div class="auction-img">
+                        <label for="product-img">Product Image:</label>
+
+                        <img
+                            id="img-preview"
+                            class="img-preview"
+                            src="<%= item.image %>"
+                            alt="<%= item.name %>"
+                        >
+
+                        <label for="product-img" class="upload-button">
+                            Upload Picture
+                        </label>
+
+                        <input
+                            id="product-img"
+                            type="file"
+                            name="productImage"
+                            accept="image/png, image/jpeg, image/webp"
+                        >
+                    </div>
+
+                    <!-- Right side: auction details -->
+                    <div class="auction-details">
+
+                        <label for="starting-price">Starting Price:</label>
+                        <input
+                            id="starting-price"
+                            name="startingPrice"
+                            type="number"
+                            min="0.50"
+                            step="0.01"
+                            placeholder="0.00"
+                            required
+                        >
+
+                        <label for="auction-deadline">Auction Deadline:</label>
+                        <input
+                            id="auction-deadline"
+                            name="auctionDeadline"
+                            type="datetime-local"
+                            min="<%= typeof minDate !== 'undefined' ? minDate : '' %>"
+                            required
+                        >
+
+                        <label for="item-quality">Select Item Quality:</label>
+                        <select
+                            id="item-quality"
+                            name="itemQuality"
+                            required
+                        >
+                            <option value="">-- Please choose an option --</option>
+                            <option value="new">New</option>
+                            <option value="like-new">Like New</option>
+                            <option value="good">Good</option>
+                            <option value="acceptable">Acceptable</option>
+                        </select>
+
+                    </div>
+
+                    <!-- Submit button -->
+                    <button id="auction-button" type="submit">
+                        PUT UP FOR AUCTION
+                    </button>
+
+                </form>
+
             </div>
         </div>
         <script
