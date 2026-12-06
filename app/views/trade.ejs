@@ -2,12 +2,112 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Friends Page</title>
+    <title>Trades</title>
     <link rel="stylesheet" href="/style/style.css" />
+    <link rel="stylesheet" href="/style/trade.css" />
 </head>
 <body>
+
 <!-- Universal Navigation Bar-->
 <%- include("navbar", { active }) %>
-<p>This is the trade page</p>
+
+<main class="trades-page">
+    <h1 class="trades-title">Trades</h1>
+
+    <div class="trades-tabs">
+        <button type="button" class="trade-tab active" data-tab="requests">Trade Request</button>
+        <button type="button" class="trade-tab" data-tab="pending">Pending Requests</button>
+    </div>
+
+    <!-- Incoming Trade Requests -->
+    <div id="tab-requests" class="t-panel active">
+        <% var incoming = (typeof tradeRequests !== "undefined" && tradeRequests.length > 0) ? tradeRequests : [null, null, null]; %>
+        <% for (var i = 0; i < incoming.length; i++) { var trade = incoming[i]; %>
+            <div class="trade-rows" 
+            data-trade-id="<%= trade ? trade.id : '' %>"
+            data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
+            data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">
+                
+                <div class="trade-side">
+                    <div class="trade-item-box">
+                        <% if (trade && trade.offered_item_image) { %>
+                            <img src="<%= trade.offered_item_image %>" alt="">
+                        <% } %>
+                    </div>
+                    <div class="trade-items">
+                        <p class="trade-item-name"><%= trade ? trade.offered_item_name : "Item Name" %></p>
+                        <p class="trade-part"><span class="trade-dot"></span> @<%= trade ? trade.sender_username : "username" %></p>
+                    </div>
+                </div>
+
+                <div class="trade-arrows">&#8646;</div>
+
+                <div class="trade-side">
+                    <div class="trade-item-box">
+                        <% if (trade && trade.requested_item_image) { %>
+                            <img src="<%= trade.requested_item_image %>" alt="">
+                        <% } %>
+                    </div>
+                    <div class="trade-items">
+                        <p class="trade-item-name"><%= trade ? trade.requested_item_name : "Item Name" %></p>
+                        <p class="trade-part"><span class="trade-dot"></span> You</p>
+                    </div>
+                </div>
+
+                <div class="trade-actions">
+                    <button type="button" class="btn-accept" data-trade-id="<%= trade ? trade.id : '' %>"data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
+                        data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">Accept</button>
+                    
+                    
+                    <button type="button" class="btn-decline" data-trade-id="<%= trade ? trade.id : '' %>">Decline</button>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- Pending Outgoing Requests -->
+    <div id="tab-pending" class="t-panel">
+        <% var pending = (typeof pendingRequests !== "undefined") ? pendingRequests : []; %>
+        <% if (pending.length > 0) { %>
+            <% for (var j = 0; j < pending.length; j++) { var trade = pending[j]; %>
+                <div class="trade-rows" data-trade-id="<%= trade.id %>">
+                    <div class="trade-side">
+                        <div class="trade-item-box">
+                            <% if (trade.offered_item_image) { %>
+                                <img src="<%= trade.offered_item_image %>" alt="">
+                            <% } %>
+                        </div>
+                        <div class="trade-items">
+                            <p class="trade-item-name"><%= trade.offered_item_name %></p>
+                            <p class="trade-part"><span class="trade-dot"></span> You</p>
+                        </div>
+                    </div>
+
+                    <div class="trade-arrows">&#8646;</div>
+
+                    <div class="trade-side">
+                        <div class="trade-item-box">
+                            <% if (trade.requested_item_image) { %>
+                                <img src="<%= trade.requested_item_image %>" alt="">
+                            <% } %>
+                        </div>
+                        <div class="trade-items">
+                            <p class="trade-item-name"><%= trade.requested_item_name %></p>
+                            <p class="trade-part"><span class="trade-dot"></span> @<%= trade.recipient_username %></p>
+                        </div>
+                    </div>
+
+                    <div class="trade-actions">
+                        <button type="button" class="btn-decline" data-trade-id="<%= trade.id %>">Cancel</button>
+                    </div>
+                </div>
+            <% } %>
+        <% } else { %>
+            <p class="trades-empty">No pending requests.</p>
+        <% } %>
+    </div>
+</main>
+
+<script src="/js/trade.js"></script>
 </body>
 </html>
