@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8" />
   <title>My Account</title>
-  <link rel="stylesheet" href="../style/style.css" />
   <link rel="stylesheet" href="../style/account.css" />
+  <link rel="stylesheet" href="../style/settings.css" />
 </head>
 <body>
     
     <!-- Universal Navigation Bar-->
 
     <header class="settings-bar">
-        <a href="account.html" class="go-back">
-            <img src="images/back-arrow.png" alt="Go Back" class="back-icon" />
+        <a href="/account" class="go-back">
+            <img src="../images/back-arrow.png" alt="Go Back" class="back-icon" />
             Return to Profile View
         </a>
         
@@ -31,7 +31,10 @@
         </nav>
 
         <div class="logout-container">
-            <button type="button" id="logout-btn" class="logout-btn">&#10162; Log Out</button>
+            <a href="/src/login.html"
+            
+            id="logout-btn" class="logout-btn">&#10162; Log Out</button>
+        </a>
         </div>
 
         <!-- Change PFP Window -->
@@ -41,6 +44,7 @@
             <h2>Change PFP</h2>
             <div id="pfp-preview" class="pfp-circle">PFP</div>
             <input type="file" id="pfp-file" accept="image/*">
+            <p id="pfp-msg" class="form-msg"></p>
             <button type="button" id="submit-pfp">Change Profile Picture</button>
         </div>
     </div>
@@ -60,7 +64,7 @@
     </div>
 </main>
  <script
-        src="settings.js">
+        src="../js/settings.js">
     </script>
 </body>
 </html>

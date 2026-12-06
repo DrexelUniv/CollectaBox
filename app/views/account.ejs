@@ -26,13 +26,25 @@
     <hr>
 
     <div id="profile-navigation">
-        <h2>Profile Navigation</h2>
-        <ul>
-            <li><a href="/collections/">My Collection</a></li>
-            <li><a href="/trade">Trade Requests</a></li>
-            <li><a href="/listings">Listings &amp; Auctions</a></li>
-            <li><a href="/settings">Settings</a></li>
-        </ul>
+        <h2>My Listings</h2>
+        <div class="list-grid">
+            <% if (typeof listings !== 'undefined' && listings.length > 0) { %>
+                <% listings.forEach(item => { %>
+                    <a href="/auctions/<%= item.id %>" class="listing-card">
+                        <% if (item.image) { %>
+                            <img src="<%= item.image %>" alt="<%= item.name %>"/>
+                        <% } %>
+                        <div class="listing-meta">
+                            <h3><%= item.name %></h3>
+                        </div>
+                    </a>
+                <% }) %>
+            <% } else { %>
+                <div class="listing-card placeholder"></div>
+                <div class="listing-card placeholder"></div>
+                <div class="listing-card placeholder"></div>
+            <% } %>
+        </div>
     </div>
 </main>
 
