@@ -638,6 +638,8 @@ app.post("/api/settings/pfp", authMiddleware, handlePfpUpload, async (req, res) 
             [newPicId, req.session.accountId]
         );
 
+        updateSession(req.cookies.token, { profilePicId: newPicId });
+
         res.json({
             message: "Profile picture updated!",
             profilePicId: newPicId,
