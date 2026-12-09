@@ -21,55 +21,53 @@
 
     <!-- Incoming Trade Requests -->
     <div id="tab-requests" class="t-panel active">
-        <% var incoming = (typeof tradeRequests !== "undefined" && tradeRequests.length > 0) ? tradeRequests : [null, null, null]; %>
-        <% for (var i = 0; i < incoming.length; i++) { var trade = incoming[i]; %>
-            <div class="trade-rows" 
-            data-trade-id="<%= trade ? trade.id : '' %>"
-            data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
-            data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">
-                
-                <div class="trade-side">
-                    <div class="trade-item-box">
-                        <% if (trade && trade.offered_item_image) { %>
-                            <img src="<%= trade.offered_item_image %>" alt="">
-                        <% } %>
+        <% if (tradeRequests && tradeRequests.length > 0) { %>
+            <% tradeRequests.forEach(function(trade) { %>
+                <div class="trade-rows" data-trade-id="<%= trade.id %>">
+                    <div class="trade-side">
+                        <div class="trade-item-box">
+                            <% if (trade.offered_item_image) { %>
+                                <img src="<%= trade.offered_item_image %>" alt="">
+                            <% } %>
+                        </div>
+                        <div class="trade-items">
+                            <p class="trade-item-name"><%= trade.offered_item_name %></p>
+                            <p class="trade-part"><span class="trade-dot"></span> @<%= trade.sender_username %></p>
+                        </div>
                     </div>
-                    <div class="trade-items">
-                        <p class="trade-item-name"><%= trade ? trade.offered_item_name : "Item Name" %></p>
-                        <p class="trade-part"><span class="trade-dot"></span> @<%= trade ? trade.sender_username : "username" %></p>
+
+                    <div class="trade-arrows">&#8646;</div>
+
+                    <div class="trade-side">
+                        <div class="trade-item-box">
+                            <% if (trade.requested_item_image) { %>
+                                <img src="<%= trade.requested_item_image %>" alt="">
+                            <% } %>
+                        </div>
+                        <div class="trade-items">
+                            <p class="trade-item-name"><%= trade.requested_item_name %></p>
+                            <p class="trade-part"><span class="trade-dot"></span> You</p>
+                        </div>
+                    </div>
+
+                    <div class="trade-actions">
+                        <button type="button" class="btn-accept"
+                            data-trade-id="<%= trade.id %>"
+                            data-offered-item-id="<%= trade.offered_collection_item_id %>"
+                            data-requested-item-id="<%= trade.requested_collection_item_id %>">Accept</button>
+                        <button type="button" class="btn-decline" data-trade-id="<%= trade.id %>">Decline</button>
                     </div>
                 </div>
-
-                <div class="trade-arrows">&#8646;</div>
-
-                <div class="trade-side">
-                    <div class="trade-item-box">
-                        <% if (trade && trade.requested_item_image) { %>
-                            <img src="<%= trade.requested_item_image %>" alt="">
-                        <% } %>
-                    </div>
-                    <div class="trade-items">
-                        <p class="trade-item-name"><%= trade ? trade.requested_item_name : "Item Name" %></p>
-                        <p class="trade-part"><span class="trade-dot"></span> You</p>
-                    </div>
-                </div>
-
-                <div class="trade-actions">
-                    <button type="button" class="btn-accept" data-trade-id="<%= trade ? trade.id : '' %>"data-offered-item-id="<%= trade ? trade.offered_collection_item_id : '' %>"
-                        data-requested-item-id="<%= trade ? trade.requested_collection_item_id : '' %>">Accept</button>
-                    
-                    
-                    <button type="button" class="btn-decline" data-trade-id="<%= trade ? trade.id : '' %>">Decline</button>
-                </div>
-            </div>
+            <% }); %>
+        <% } else { %>
+            <p class="trades-empty">No incoming trade requests.</p>
         <% } %>
     </div>
 
     <!-- Pending Outgoing Requests -->
     <div id="tab-pending" class="t-panel">
-        <% var pending = (typeof pendingRequests !== "undefined") ? pendingRequests : []; %>
-        <% if (pending.length > 0) { %>
-            <% for (var j = 0; j < pending.length; j++) { var trade = pending[j]; %>
+        <% if (pendingRequests && pendingRequests.length > 0) { %>
+            <% pendingRequests.forEach(function(trade) { %>
                 <div class="trade-rows" data-trade-id="<%= trade.id %>">
                     <div class="trade-side">
                         <div class="trade-item-box">
@@ -101,7 +99,7 @@
                         <button type="button" class="btn-decline" data-trade-id="<%= trade.id %>">Cancel</button>
                     </div>
                 </div>
-            <% } %>
+            <% }); %>
         <% } else { %>
             <p class="trades-empty">No pending requests.</p>
         <% } %>
