@@ -3,6 +3,7 @@ const itemID = document.getElementById("item-page").dataset.itemId;
 // item view
 let collectionButton = document.querySelector(".add-collection");
 let wishlistButton = document.querySelector(".add-wishlist");
+let favoriteButton = document.querySelector(".add-favorite");
 let auctionButton = document.querySelector(".to-auction");
 let auctionFormOverlay = document.getElementById("form-overlay");
 
@@ -64,6 +65,39 @@ wishlistButton.addEventListener("click", async () => {
         console.error(err);
         wishlistButton.lastChild.textContent = " Could not add. Try again";
         wishlistButton.disabled = false;
+    }
+});
+
+function showFavorite(isFavorite) {
+    favoriteButton.setAttribute("aria-pressed", String(isFavorite));
+    favoriteButton.querySelector("img").src = isFavorite ? "/images/star-filled.svg" : "/images/star.svg";
+    favoriteButton.querySelector(".label").textContent = isFavorite ? "Remove from Favorites" : "Add to Favorites";
+}
+
+favoriteButton.addEventListener("click", async () => {
+    const adding = favoriteButton.getAttribute("aria-pressed") !== "true";
+    favoriteButton.disabled = true;
+
+    try {
+        const response = adding
+            ? await fetch("/api/favorites", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ itemID: Number(itemID) })
+            })
+            : await fetch(`/api/favorites/${encodeURIComponent(itemID)}`, { method: "DELETE" });
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.message || "Could not update favorites");
+        }
+
+        showFavorite(adding);
+    } catch (err) {
+        console.error(err);
+        alert(err.message);
+    } finally {
+        favoriteButton.disabled = false;
     }
 });
 
