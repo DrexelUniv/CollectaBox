@@ -51,6 +51,10 @@
                             <img src="/images/heart.svg" alt="">
                             Add to Wishlist
                         </button>
+                        <button class="add-favorite" aria-pressed="<%= isFavorite %>">
+                            <img src="<%= isFavorite ? '/images/star-filled.svg' : '/images/star.svg' %>" alt="">
+                            <span class="label"><%= isFavorite ? 'Remove from Favorites' : 'Add to Favorites' %></span>
+                        </button>
                         <button class="to-auction">
                             <img src="/images/tag.svg" alt="">
                             Put up for Auction

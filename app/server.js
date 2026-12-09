@@ -380,6 +380,11 @@ app.get("/itemView/:itemID", requireLogin, async (req, res) => {
             [itemID]
         );
 
+        const favoriteResult = await pool.query(
+            `SELECT 1 FROM favorites WHERE account_id = $1 AND item_id = $2`,
+            [req.session.accountId, itemID]
+        );
+
         const item = itemResult.rows[0];
         const auctionRow = auctionResult.rows[0];
 
@@ -395,7 +400,8 @@ app.get("/itemView/:itemID", requireLogin, async (req, res) => {
         res.render("item-view", {
             active: "itemView",
             item: item,
-            auction: auction
+            auction: auction,
+            isFavorite: favoriteResult.rows.length > 0
         });
 
     } catch (error) {
