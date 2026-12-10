@@ -32,6 +32,23 @@
     <section class="grid" id="grid" aria-live="polite"></section>
 </main>
 
+<dialog id="trade-popup">
+    <form id="trade-form">
+        <h2 id="trade-popup-title">Propose a Trade</h2>
+
+        <label for="my-item-select">Your Item:</label>
+        <select id="my-item-select" required></select>
+
+        <label for="friend-item-select">Friend's Item:</label>
+        <select id="friend-item-select" required></select>
+
+        <div class="actions">
+            <button type="submit" class="accept">Send Trade</button>
+            <button type="button" id="close-trade-btn" class="decline">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
 <script src="/js/friends.js" defer></script>
 </body>
 </html>
