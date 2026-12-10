@@ -663,7 +663,7 @@ app.post("/api/settings/username", authMiddleware, async (req, res) => {
     if (cleanName !== (typeof confirmUsername === "string" ? confirmUsername.trim() : "")) {
         return res.status(400).json({ message: "Usernames must match" });
     }
-
+    
     try {
         await pool.query(
             "UPDATE accounts SET username = $1 WHERE id = $2",
