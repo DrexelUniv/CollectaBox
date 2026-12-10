@@ -921,7 +921,13 @@ io.on("connection", (socket) => {
 // ---------------------------------------------------------------------------
  // listings
  // ---------------------------------------------------------------------------
-app.get("/api/listings", authMiddleware, async (req, res) => {
+app.get("/listings", requireLogin, (req, res) => {
+    res.render("listings", {
+        active: "listings"
+    });
+});
+
+ app.get("/api/listings", authMiddleware, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT
@@ -953,6 +959,7 @@ app.get("/api/listings", authMiddleware, async (req, res) => {
                 JOIN auctions au
                     ON au.collection_item_id = ci.id
                 WHERE ci.item_id = i.id
+                    AND au.status = 'open'
                     AND au.start_time <= NOW()
                     AND au.end_time > NOW()
                 ORDER BY au.end_time ASC, au.id ASC
