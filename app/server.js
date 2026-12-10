@@ -919,6 +919,59 @@ io.on("connection", (socket) => {
 });
 
 // ---------------------------------------------------------------------------
+ // listings
+ // ---------------------------------------------------------------------------
+app.get("/api/listings", authMiddleware, async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT
+                i.id AS item_id,
+                i.name,
+                i.brand,
+                i.series,
+                i.image,
+                i.quality,
+                i.rarity,
+                a.auction_id,
+                a.starting_price,
+                a.current_highest_bid,
+                a.auction_status,
+                a.end_time,
+                CASE
+                    WHEN a.auction_id IS NOT NULL THEN TRUE
+                    ELSE FALSE
+                END AS is_auction
+            FROM items i
+            LEFT JOIN LATERAL (
+                SELECT
+                    au.id AS auction_id,
+                    au.starting_price,
+                    au.current_highest_bid,
+                    au.status AS auction_status,
+                    au.end_time
+                FROM collection_items ci
+                JOIN auctions au
+                    ON au.collection_item_id = ci.id
+                WHERE ci.item_id = i.id
+                    AND au.start_time <= NOW()
+                    AND au.end_time > NOW()
+                ORDER BY au.end_time ASC, au.id ASC
+                LIMIT 1
+            ) a ON TRUE
+            ORDER BY i.brand, i.name
+        `);
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error("Error fetching listings:", error);
+
+        res.status(500).json({
+            message: "Could not load listings"
+        });
+    }
+});
+// ---------------------------------------------------------------------------
 // collections (home page)
 // ---------------------------------------------------------------------------
 
@@ -1259,8 +1312,178 @@ app.post("/api/friends/cancel", authMiddleware, async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// trades
+// ---------------------------------------------------------------------------
+
+let trades = [];
+let nextTradeId = 1;
+
+// helper function: must be friend to trade
+async function isFriend(userA, userB) {
+    const res = await pool.query(
+        `SELECT 1 FROM friendships
+         WHERE status = 'accepted'
+           AND ((requester_id = $1 AND addressee_id = $2)
+             OR (requester_id = $2 AND addressee_id = $1))`,
+        [userA, userB]
+    );
+    return res.rows.length > 0;
+}
+
+// load your items + friend's items for the trade (on friends page)
+app.get("/api/trade/items/:friendUsername", authMiddleware, async (req, res) => {
+    const me = req.session.accountId;
+
+    try {
+        const friendRes = await pool.query(
+            "SELECT id, username FROM accounts WHERE LOWER(username) = LOWER($1)",
+            [req.params.friendUsername]
+        );
+        const friend = friendRes.rows[0];
+        if (!friend) return res.status(404).json({ message: "Friend not found" });
+        if (!(await isFriend(me, friend.id))) {
+            return res.status(403).json({ message: "Only friends can trade" });
+        }
+
+        const myItems = await pool.query(
+            `SELECT ci.id, i.name FROM collection_items ci
+             JOIN items i ON i.id = ci.item_id
+             WHERE ci.account_id = $1 ORDER BY i.name`,
+            [me]
+        );
+        const friendItems = await pool.query(
+            `SELECT ci.id, i.name FROM collection_items ci
+             JOIN items i ON i.id = ci.item_id
+             WHERE ci.account_id = $1 ORDER BY i.name`,
+            [friend.id]
+        );
+
+        res.json({
+            friendUsername: friend.username,
+            myItems: myItems.rows,
+            friendItems: friendItems.rows
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Could not load items" });
+    }
+});
+
+// trades page: incoming requests + pending outgoing proposals
+app.get("/trade", requireLogin, (req, res) => {
+    const me = req.session.accountId;
+    res.render("trade", {
+        active: "trade",
+        tradeRequests: trades.filter(t => t.receiverId === me),
+        pendingRequests: trades.filter(t => t.senderId === me)
+    });
+});
+
+// create trade proposal from a friend's page; go to pending req
+app.post("/trade/propose", authMiddleware, async (req, res) => {
+    const senderId = req.session.accountId;
+    const offeredId = Number(req.body.offeredCollectionItemId);
+    const requestedId = Number(req.body.requestedCollectionItemId);
+
+    try {
+        const offeredRes = await pool.query(
+            `SELECT ci.id, ci.account_id, i.name, i.image
+             FROM collection_items ci JOIN items i ON i.id = ci.item_id
+             WHERE ci.id = $1`,
+            [offeredId]
+        );
+
+        const requestedRes = await pool.query(
+            `SELECT ci.id, ci.account_id, a.username, i.name, i.image
+             FROM collection_items ci
+             JOIN accounts a ON a.id = ci.account_id
+             JOIN items i ON i.id = ci.item_id
+             WHERE ci.id = $1`,
+            [requestedId]
+        );
+
+        const offered = offeredRes.rows[0];
+        const requested = requestedRes.rows[0];
+        if (!offered || !requested) return res.status(404).json({ message: "Item not found" });
+        if (offered.account_id !== senderId) return res.status(400).json({ message: "You don't own that item" });
+
+        const receiverId = requested.account_id;
+        if (!(await isFriend(senderId, receiverId))) {
+            return res.status(403).json({ message: "You can only trade with friends" });
+        }
+
+        const trade = {
+            id: nextTradeId++,
+            senderId,
+            sender_username: req.session.username,
+            receiverId,
+            recipient_username: requested.username,
+            offered_collection_item_id: offered.id,
+            offered_item_name: offered.name,
+            offered_item_image: offered.image,
+            requested_collection_item_id: requested.id,
+            requested_item_name: requested.name,
+            requested_item_image: requested.image
+        };
+
+        trades.push(trade);
+        res.json({ ok: true, trade });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Could not send trade" });
+    }
+});
+
+// accept trades; must be mutual firends, swap items in collections, remove proposed trade
+app.post("/trade/:tradeId/accept", authMiddleware, async (req, res) => {
+    const tradeId = Number(req.params.tradeId);
+    const trade = trades.find(t => t.id === tradeId);
+
+    const offeredId = trade ? trade.offered_collection_item_id : Number(req.body.offeredCollectionItemId);
+    const requestedId = trade ? trade.requested_collection_item_id : Number(req.body.requestedCollectionItemId);
+
+    try {
+        const offeredRes = await pool.query("SELECT account_id FROM collection_items WHERE id = $1", [offeredId]);
+        const requestedRes = await pool.query("SELECT account_id FROM collection_items WHERE id = $1", [requestedId]);
+        if (!offeredRes.rows[0] || !requestedRes.rows[0]) {
+            return res.status(404).json({ message: "Item not found" });
+        }
+
+        const senderId = offeredRes.rows[0].account_id;
+        const receiverId = requestedRes.rows[0].account_id;
+        if (!(await isFriend(senderId, receiverId))) {
+            return res.status(403).json({ message: "Only friends can trade" });
+        }
+
+        await pool.query(
+            "UPDATE collection_items SET account_id = $1, up_for_trade = false WHERE id = $2",
+            [receiverId, offeredId]
+        );
+
+        await pool.query(
+            "UPDATE collection_items SET account_id = $1, up_for_trade = false WHERE id = $2",
+            [senderId, requestedId]
+        );
+
+        trades = trades.filter(t => t.id !== tradeId);
+        res.json({ ok: true });
+        } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Could not accept trade" });
+    }
+});
+
+// decline trade; remove proposal without swapping items
+app.post("/trade/:tradeId/decline", authMiddleware, (req, res) => {
+    const tradeId = Number(req.params.tradeId);
+    trades = trades.filter(t => t.id !== tradeId);
+    res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
 // settings
 // ---------------------------------------------------------------------------
+           
 
 // check that the uploaded file is an image and under 2MB
 function handlePfpUpload(req, res, next) {
@@ -1277,6 +1500,7 @@ app.get("/settings", requireLogin, async (req, res) => {
             "SELECT username, email, profile_pic_id FROM accounts WHERE id = $1",
             [req.session.accountId]
         );
+        
         if (result.rows.length === 0) {
             return res.redirect(LOGIN_PAGE);
         }
@@ -1346,6 +1570,7 @@ app.post("/api/settings/username", authMiddleware, async (req, res) => {
             [cleanName, req.session.accountId]
         );
 
+        updateSession(req.cookies.token, { username: cleanName });
         res.json({ message: "Username updated!", username: cleanName });
     } catch (err) {
         console.error(err);
@@ -1356,6 +1581,8 @@ app.post("/api/settings/username", authMiddleware, async (req, res) => {
         res.status(500).json({ message: "Could not update username" });
     }
 });
+
+
 
 
 

@@ -8,6 +8,11 @@ const searchForm = document.getElementById("search-form");
 const search = document.getElementById("search-input");
 const tabs = document.querySelectorAll(".tab");
 const pendingCount = document.getElementById("pendingCount");
+
+const tradePop = document.getElementById("trade-popup");
+const tradeForm = document.getElementById("trade-form");
+const closeTradeBtn = document.getElementById("close-trade-btn");
+
 let activeTab = "friends";
 
 function updateBadge() {
@@ -79,9 +84,34 @@ function initials(name) {
         .map(w => w[0]).join("").toUpperCase() || "?";
 }
 
+//to open trade pop on friends page; 
+// fills dropdowns with items from collection and items from friends collection
+
+async function openTrade(friendUsername) {
+    const title = document.getElementById("trade-popup-title");
+    const mySelect = document.getElementById("my-item-select");
+    const friendSelect = document.getElementById("friend-item-select");
+
+    const res = await fetch(`/api/trade/items/${encodeURIComponent(friendUsername)}`);
+    const data = await res.json();
+    if (!res.ok) {
+        alert(data.message || "Could not load trade items");
+        return;
+    }
+    if (!data.myItems.length || !data.friendItems.length) {
+        alert("Both you and your friend need at least one item to trade.");
+        return;
+    }
+
+    title.textContent = `Trade with @${data.friendUsername}`;
+    mySelect.innerHTML = data.myItems.map(i => `<option value="${i.id}">${i.name}</option>`).join("");
+    friendSelect.innerHTML = data.friendItems.map(i => `<option value="${i.id}">${i.name}</option>`).join("");
+    tradePop.showModal();
+}
+
 function card(f, mode) {
     // cards that contain buttons can't themselves be buttons
-    const hasActions = mode === "pending" || (mode === "add" && f.relation === "sent");
+    const hasActions = !mode || mode === "pending" || (mode === "add" && f.relation === "sent");
     const b = document.createElement(hasActions ? "div" : "button");
     b.className = "friend";
     if (!hasActions) b.type = "button";
@@ -163,6 +193,16 @@ function card(f, mode) {
         return b;
     }
 
+    const tradeBtn = document.createElement("button");
+    tradeBtn.type = "button";
+    tradeBtn.className = "accept";
+    tradeBtn.textContent = "Trade";
+    tradeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openTrade(f.username);
+    });
+    b.append(tradeBtn);
+
     b.addEventListener("click", () => {
         window.location.href = `/collections/${encodeURIComponent(f.username)}`;
     });
@@ -242,5 +282,31 @@ search.addEventListener("input", () => {
 });
 
 searchForm.addEventListener("submit", e => e.preventDefault()); // don't reload on Enter
+
+if (tradeForm) {
+    tradeForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const offeredCollectionItemId = document.getElementById("my-item-select").value;
+        const requestedCollectionItemId = document.getElementById("friend-item-select").value;
+
+        const res = await fetch("/trade/propose", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ offeredCollectionItemId, requestedCollectionItemId })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.message || "Could not send trade");
+            return;
+        }
+
+        tradePop.close();
+        window.location.href = "/trade?tab=pending";
+    });
+    if (closeTradeBtn) {
+    closeTradeBtn.addEventListener("click", () => tradePop.close());
+}
+}
 
 load();

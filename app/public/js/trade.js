@@ -2,38 +2,46 @@ document.addEventListener("DOMContentLoaded", function () {
     let tabs = document.querySelectorAll(".trade-tab");
     let panels = document.querySelectorAll(".t-panel");
 
-    tabs.forEach(function (tab) {
-        tab.addEventListener("click", function () {
-            tabs.forEach(function (t) { t.classList.remove("active"); });
-            panels.forEach(function (p) { p.classList.remove("active"); });
+    function openTab(name) {
+        tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+        panels.forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+    }
 
-            tab.classList.add("active");
-            document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
-        });
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => openTab(tab.dataset.tab));
     });
 
-    document.querySelectorAll(".btn-accept, .btn-decline").forEach(function (btn) {
-        btn.addEventListener("click", function () {
+    const queryTab = new URLSearchParams(window.location.search).get("tab");
+    if (queryTab) openTab(queryTab);
+
+    document.querySelectorAll(".btn-accept, .btn-decline").forEach(btn => {
+        btn.addEventListener("click", async function () {
             let row = btn.closest(".trade-rows");
             let tradeId = btn.dataset.tradeId;
             let action = btn.classList.contains("btn-accept") ? "accept" : "decline";
 
             if (tradeId) {
-                let body = action === "accept"
+                const body = action === "accept"
                     ? JSON.stringify({
                         offeredCollectionItemId: btn.dataset.offeredItemId,
                         requestedCollectionItemId: btn.dataset.requestedItemId
                     })
                     : null;
 
-                fetch("/trade/" + tradeId + "/" + action, {
+                const res = await fetch(`/trade/${tradeId}/${action}`, {
                     method: "POST",
                     headers: body ? { "Content-Type": "application/json" } : {},
-                    body: body
+                    body
                 });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.message || "Trade action failed");
+                    return;
+                }
             }
 
-            row.remove();
+            if (row) row.remove();
         });
     });
 });
