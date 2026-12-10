@@ -1,0 +1,137 @@
+:root {
+    --pink: #f8b4c4;
+    --peach: #fad0a9;
+    --mauve: #e1b0d2;
+    --periwinkle: #a1bde0;
+    --mint: #9ed6c9;
+    --butter: #eeebb9;
+    --sky: #96d7ee;
+    --lavender: #b0a6d1;
+
+    --bg: #fffdfc;
+    --ink: #4a3f6b;
+    --muted: #5e5478;
+    --focus: #6b52c9;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--ink);
+}
+
+.trades-page {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.trades-title {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.trades-tabs {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 2px solid #d6d0e3;
+}
+
+.trade-tab {
+    background: none;
+    border: none;
+    padding: 10px 14px;
+    font-size: 16px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.trade-tab.active {
+    color: var(--ink);
+    font-weight: bold;
+    border-bottom: 3px solid var(--ink);
+}
+
+.t-panel { display: none; }
+.t-panel.active { display: block; }
+
+.trade-rows {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 8px;
+    border-bottom: 1px solid #e5e0ef;
+}
+
+.trade-side {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.trade-item-box {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    background-color: var(--periwinkle);
+    overflow: hidden;
+}
+
+.trade-rows:nth-child(3n+1) .trade-item-box { background-color: var(--pink); }
+.trade-rows:nth-child(3n+2) .trade-item-box { background-color: var(--peach); }
+.trade-rows:nth-child(3n)   .trade-item-box { background-color: var(--mint); }
+
+.trade-item-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.trade-item-name {
+    margin: 0 0 6px;
+    font-weight: bold;
+}
+
+.trade-part {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.trade-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--mauve);
+    display: inline-block;
+}
+
+.trade-arrows { font-size: 24px; }
+
+.trade-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.btn-accept,
+.btn-decline {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-weight: bold;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.btn-accept { background-color: var(--mint); }
+.btn-decline { background-color: var(--pink); }
+
+.trades-empty {
+    text-align: center;
+    padding: 28px 0;
+    color: var(--muted);
+}
