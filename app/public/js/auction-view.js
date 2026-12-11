@@ -9,7 +9,6 @@ const auctionStatus = auctionPage.dataset.auctionStatus;
 // page elements
 let currPrice = document.getElementById("curr-price");
 let bidButton = document.querySelector(".place-bid");
-let buyButton = document.querySelector(".buy-now");
 let bidAmount = document.querySelector(".bid-amount");
 let itemDesc = document.getElementById("item-desc");
 let message = document.getElementById("message");
@@ -61,10 +60,6 @@ bidButton.addEventListener("click", async () => {
     }
 });
 
-// placeholder, unsure if we'll implement buyout feature
-buyButton.addEventListener("click", () => {
-    // TODO: send buyout info?
-});
 
 // check auction status 
 socket.on("auctionEnded", (data) => {
@@ -79,7 +74,6 @@ socket.on("auctionEnded", (data) => {
 
     // disable bid features
     bidButton.disabled = true;
-    buyButton.disabled = true;
     bidAmount.disabled = true;
 })
 
@@ -101,7 +95,6 @@ socket.emit("joinAuction", {
 if (auctionStatus !== "open") {
     // disable auction features
     bidButton.disabled = true;
-    buyButton.disabled = true;
     bidAmount.disabled = true;
 
     if (auctionStatus === "sold") {
