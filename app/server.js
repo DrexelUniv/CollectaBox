@@ -189,6 +189,24 @@ app.get("/account", requireLogin, async (req, res) => {
     }
 });
 
+app.post("/account/bio", authMiddleware, async (req, res) => {
+    const raw = typeof req.body?.bio === "string" ? req.body.bio.trim() : "";
+    if (raw.length > 250) {
+        return res.status(400).json({ message: "Bio must be 250 characters or less" });
+    }
+
+    try {
+        await pool.query(
+            "UPDATE accounts SET bio = $1 WHERE id = $2",
+            [raw || null, req.session.accountId]
+        );
+        res.json({ ok: true, bio: raw });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Could not save bio" });
+    }
+});
+
 // ---------------------------------------------------------------------------
 // login
 // ---------------------------------------------------------------------------
