@@ -205,15 +205,21 @@ app.get("/account", requireLogin, async (req, res) => {
             return res.redirect(LOGIN_PAGE);
         }
         const listingsRes = await pool.query(
-            `SELECT ci.id, i.name, i.image
-             FROM collection_items ci
+            `SELECT a.id,
+                    a.status,
+                    a.starting_price,
+                    a.current_highest_bid,
+                    i.name,
+                    i.image
+             FROM auctions a
+             JOIN collection_items ci ON ci.id = a.collection_item_id
              JOIN items i ON i.id = ci.item_id
-             WHERE ci.account_id = $1
-             ORDER BY ci.id DESC`,
+             WHERE a.seller_id = $1
+             ORDER BY a.id DESC`,
             [req.session.accountId]
         );
 
-        res.render("account", { active: "account", account: result.rows[0] });
+        res.render("account", { active: "account", account: result.rows[0],listings: listingsRes.rows });
     } catch (error) {
         console.error(error);
         res.status(500).send("Could not load your account");
