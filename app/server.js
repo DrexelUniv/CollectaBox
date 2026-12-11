@@ -204,6 +204,14 @@ app.get("/account", requireLogin, async (req, res) => {
             clearSessionCookie(res);
             return res.redirect(LOGIN_PAGE);
         }
+        const listingsRes = await pool.query(
+            `SELECT ci.id, i.name, i.image
+             FROM collection_items ci
+             JOIN items i ON i.id = ci.item_id
+             WHERE ci.account_id = $1
+             ORDER BY ci.id DESC`,
+            [req.session.accountId]
+        );
 
         res.render("account", { active: "account", account: result.rows[0] });
     } catch (error) {
