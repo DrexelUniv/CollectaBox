@@ -114,3 +114,40 @@ div.friend:hover { filter: none; transform: none; }
 .actions button:disabled { opacity: .5; cursor: default; }
 .actions button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .actions .error { flex-basis: 100%; text-align: center; font-size: 12px; color: var(--error); }
+
+/* Trade Popup */
+.trade-popup { 
+    background: var(--bg); 
+    color: var(--ink); 
+    border: 2px solid var(--lavender); 
+    border-radius: 10px; 
+}
+.trade-popup form { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px; 
+}
+.trade-popup select { 
+    width: 100%; 
+    padding: 6px 8px; 
+    background: var(--field); 
+    color: var(--field-ink); 
+    border: 0; 
+    border-radius: 6px; 
+}
+.trade-popup .actions { 
+    margin-top: 8px; 
+    justify-content: flex-end; 
+}
+.friend button {
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: -22px;
+}

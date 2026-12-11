@@ -204,11 +204,37 @@ app.get("/account", requireLogin, async (req, res) => {
             clearSessionCookie(res);
             return res.redirect(LOGIN_PAGE);
         }
+        const listingsRes = await pool.query(
+            `SELECT ci.id, i.name, i.image
+             FROM collection_items ci
+             JOIN items i ON i.id = ci.item_id
+             WHERE ci.account_id = $1
+             ORDER BY ci.id DESC`,
+            [req.session.accountId]
+        );
 
         res.render("account", { active: "account", account: result.rows[0] });
     } catch (error) {
         console.error(error);
         res.status(500).send("Could not load your account");
+    }
+});
+
+app.post("/account/bio", authMiddleware, async (req, res) => {
+    const raw = typeof req.body?.bio === "string" ? req.body.bio.trim() : "";
+    if (raw.length > 250) {
+        return res.status(400).json({ message: "Bio must be 250 characters or less" });
+    }
+
+    try {
+        await pool.query(
+            "UPDATE accounts SET bio = $1 WHERE id = $2",
+            [raw || null, req.session.accountId]
+        );
+        res.json({ ok: true, bio: raw });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Could not save bio" });
     }
 });
 

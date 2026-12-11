@@ -30,7 +30,7 @@
         <div class="list-grid">
             <% if (typeof listings !== 'undefined' && listings.length > 0) { %>
                 <% listings.forEach(item => { %>
-                    <a href="/auctions/<%= item.id %>" class="listing-card">
+                    <a href="/auctionItemView?id=<%= item.id %>" class="listing-card">
                         <% if (item.image) { %>
                             <img src="<%= item.image %>" alt="<%= item.name %>"/>
                         <% } %>
