@@ -139,3 +139,15 @@ div.friend:hover { filter: none; transform: none; }
     margin-top: 8px; 
     justify-content: flex-end; 
 }
+.friend button {
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: -22px;
+}
